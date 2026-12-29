@@ -392,4 +392,9 @@ describe('nodemon --delay argument', function () {
     var settings = cli.parse('node nodemon --delay 1200ms');
     assert(settings.delay === 1200, 'delay 1.2 seconds');
   });
+
+  it('should support a float value with a time specifier for milliseconds (ms)', function () {
+    var settings = cli.parse('node nodemon --delay 1500.5ms');
+    assert(settings.delay === 1500.5, 'delay 1500.5 milliseconds');
+  });
 });
