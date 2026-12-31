@@ -38,6 +38,7 @@
     "postspec": "npm run clean",
     "clean": "rm -rf test/fixtures/test*.js test/fixtures/test*.md",
     "web": "node web",
+    "docs": "node website/build-docs.js",
     "semantic-release": "semantic-release",
     "prepush": "npm run lint",
     "killall": "ps auxww | grep node | grep -v grep | awk '{ print $2 }' | xargs kill -9"

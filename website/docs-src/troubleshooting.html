@@ -1,0 +1,228 @@
+<!-- title: Troubleshooting -->
+<!-- description: Fixes for the problems most often reported in nodemon's issues. -->
+
+<p>These are the problems reported most often across <a
+    href="https://github.com/remy/nodemon/issues?q=is%3Aissue+is%3Aclosed">nodemon's closed issues</a>, with what
+  actually fixed them. Many old reports were bugs fixed in a release, so first make sure you're on the latest
+  version: <code>nodemon -v</code>.</p>
+
+<h2 id="debugging">See what nodemon is doing</h2>
+<p>Two switches answer most questions:</p>
+<ul>
+  <li><code>--verbose</code> shows the config files loaded, what's watched and ignored, and which file triggered
+    each restart.</li>
+  <li><code>DEBUG=nodemon:*</code> shows nodemon's internals: which files the watcher picked up, how the app was
+    started (fork or spawn) and each step of a restart.</li>
+</ul>
+<pre><code>DEBUG=nodemon:* nodemon --verbose app.js</code></pre>
+<p>In PowerShell: <code>$env:DEBUG="nodemon:*"; nodemon --verbose app.js</code>.</p>
+
+<h2 id="not-restarting">Changes aren't detected</h2>
+<p>Most common in Docker volumes, Vagrant, WSL, VMs and network drives, where file system events don't reach the
+  watcher (<a href="https://github.com/remy/nodemon/issues/419">#419</a>, <a
+    href="https://github.com/remy/nodemon/issues/146">#146</a>, <a
+    href="https://github.com/remy/nodemon/issues/1802">#1802</a>). Use polling:</p>
+<pre><code>nodemon -L # or --legacy-watch</code></pre>
+<p>In <code>nodemon.json</code>: <code>{ "legacyWatch": true }</code>. Polling checks every watched file on a
+  timer, so it uses more CPU on large trees: pair it with a narrow <code>--watch src</code> (<a
+    href="https://github.com/remy/nodemon/issues/146">#146</a>). On Windows the default watcher works best, so
+  don't turn polling on there "just in case" (<a href="https://github.com/remy/nodemon/issues/205">#205</a>).</p>
+<p>Polling also helps when files are replaced rather than edited: editors that save by deleting and rewriting,
+  and FTP, SFTP or rsync uploads (<a href="https://github.com/remy/nodemon/issues/1107">#1107</a>, <a
+    href="https://github.com/remy/nodemon/issues/954">#954</a>).</p>
+<p>If that isn't it, check:</p>
+<ul>
+  <li>nodemon reports watching more than zero files (<code>--verbose</code>).</li>
+  <li>the file's extension is in the watch list. See <a href="watching.html#extensions">extensions</a>.</li>
+  <li>no ignore rule matches it. Rules match the <em>absolute</em> path, so a project inside a folder called
+    <code>dev</code> is entirely ignored by <code>--ignore dev/</code>; use <code>./dev/</code> (<a
+      href="https://github.com/remy/nodemon/issues/1079">#1079</a>).</li>
+  <li>you didn't delete and recreate a directory you passed to <code>--watch</code>. The watch is lost; watch
+    its parent instead (<a href="https://github.com/remy/nodemon/issues/2192">#2192</a>).</li>
+  <li>in a VM, the guest's clock matches the host's. Clock drift makes polling miss changes or see phantom ones
+    (<a href="https://github.com/remy/nodemon/issues/419">#419</a>, <a
+      href="https://github.com/remy/nodemon/issues/329">#329</a>).</li>
+</ul>
+
+<h2 id="stuck-restarting">Stuck at "restarting due to changes..."</h2>
+<p>nodemon stops your app and waits for it to exit before starting it again. If the stop never completes, it
+  waits forever. The causes, most common first:</p>
+<ul>
+  <li><strong>Windows: system tools missing from <code>PATH</code>.</strong> nodemon stops the app with
+    <code>taskkill</code> and <code>wmic</code>. Make sure <code>C:\Windows\System32</code> and
+    <code>C:\Windows\System32\Wbem</code> are on your <code>PATH</code>, then open a new terminal (<a
+      href="https://github.com/remy/nodemon/issues/2060">#2060</a>, <a
+      href="https://github.com/remy/nodemon/issues/1630">#1630</a>, <a
+      href="https://github.com/remy/nodemon/issues/813">#813</a>). The same fix applies to
+    <code>Error: spawn cmd ENOENT</code> at startup (<a
+      href="https://github.com/remy/nodemon/issues/1118">#1118</a>).</li>
+  <li><strong>Docker slim or Alpine images: no <code>ps</code>.</strong> nodemon needs it to find your app's
+    child processes. Install <code>procps</code> (<a href="https://github.com/remy/nodemon/issues/1068">#1068</a>,
+    <a href="https://github.com/remy/nodemon/issues/419">#419</a>):
+    <code>RUN apt-get update &amp;&amp; apt-get install -y procps</code></li>
+  <li><strong>Your app never exits.</strong> A <code>SIGUSR2</code> handler that cleans up but doesn't call
+    <code>process.kill(process.pid, 'SIGTERM')</code> or <code>process.exit()</code>, or child processes your app
+    started that keep running. See <a href="signals.html">signals</a>.</li>
+  <li><strong>A shell between nodemon and your app.</strong> With <code>--exec 'a &amp;&amp; b'</code>, npm or
+    yarn scripts in <code>exec</code>, or node flags such as <code>--inspect</code>, nodemon runs your app through
+    <code>sh</code>, which doesn't always pass signals on (<a
+      href="https://github.com/remy/nodemon/issues/1633">#1633</a>, <a
+      href="https://github.com/remy/nodemon/issues/1893">#1893</a>). Prefer <code>nodemon app.js</code>.</li>
+  <li><strong>A library that swallows the signal.</strong> Use a different one: <code>--signal SIGTERM</code> (<a
+      href="https://github.com/remy/nodemon/issues/1175">#1175</a>, <a
+      href="https://github.com/remy/nodemon/issues/813">#813</a>).</li>
+  <li><strong>An old version.</strong> 2.0.0 (fixed in 2.0.1) and 2.0.8 to 2.0.13 on Windows (fixed in 2.0.14)
+    could hang here (<a href="https://github.com/remy/nodemon/issues/1633">#1633</a>, <a
+      href="https://github.com/remy/nodemon/issues/1903">#1903</a>). Upgrade.</li>
+</ul>
+<p>Run with <code>DEBUG=nodemon:*</code> to see which step it's waiting on.</p>
+
+<h2 id="eaddrinuse">EADDRINUSE / port already in use</h2>
+<p>The new process started while the old one still held the port (<a
+    href="https://github.com/remy/nodemon/issues/1316">#1316</a>, <a
+    href="https://github.com/remy/nodemon/issues/1025">#1025</a>). In order:</p>
+<ol>
+  <li>Close your server in a shutdown handler registered with <code>process.on</code>, not
+    <code>once</code>. nodemon can send the signal twice, and with <code>once</code> the second one kills the
+    app before cleanup finishes (<a href="https://github.com/remy/nodemon/issues/2056">#2056</a>). See <a
+      href="signals.html">graceful shutdown</a>.</li>
+  <li>Run nodemon directly. Through <code>npx</code>, <code>npm run</code>, <code>concurrently</code> or a shell
+    in <code>--exec</code>, the wrapper can exit before your cleanup finishes (<a
+      href="https://github.com/remy/nodemon/issues/2117">#2117</a>, <a
+      href="https://github.com/remy/nodemon/issues/2128">#2128</a>).</li>
+  <li>Check for a leftover process from an earlier run (closing the terminal window, or <code>kill -9</code> on
+    nodemon, leaves it behind): <code>lsof -i :3000</code>.</li>
+  <li>On macOS, port 5000 is taken by AirPlay Receiver. Use another port (<a
+      href="https://github.com/remy/nodemon/issues/1849">#1849</a>).</li>
+  <li>Add a short <code>--delay</code> so quick repeated saves don't overlap restarts (<a
+      href="https://github.com/remy/nodemon/issues/1491">#1491</a>).</li>
+</ol>
+
+<h3 id="inspect-port">With --inspect: debugger port in use</h3>
+<p>Node flags make nodemon run your app through a shell, so the old debugger can outlive the restart (<a
+    href="https://github.com/remy/nodemon/issues/2056">#2056</a>, <a
+    href="https://github.com/remy/nodemon/issues/1346">#1346</a>). Give the old process a moment to let go:</p>
+<pre><code>nodemon --exec 'sleep 1; node --inspect app.js'</code></pre>
+<p>Or free the inspector port on each restart (Linux; <code>fuser</code> is in <code>psmisc</code>). This
+  races the new process, so treat it as a last resort:</p>
+<pre><code>{
+  "events": {
+    "restart": "fuser -k 9229/tcp"
+  }
+}</code></pre>
+
+<h2 id="multiple-restarts">Restarts multiple times, or restarts in a loop</h2>
+<p>Something keeps changing a watched file. Run with <code>--verbose</code> to see which one, then:</p>
+<ul>
+  <li>ignore files your app or build writes: logs, uploads, generated code, a JSON database (<a
+      href="https://github.com/remy/nodemon/issues/763">#763</a>, <a
+      href="https://github.com/remy/nodemon/issues/1452">#1452</a>, <a
+      href="https://github.com/remy/nodemon/issues/1509">#1509</a>). Write the pattern as <code>**/logs/**</code>
+    or <code>logs/</code>, not <code>logs/*</code>, so the directory isn't watched at all (<a
+      href="https://github.com/remy/nodemon/issues/1614">#1614</a>, <a
+      href="https://github.com/remy/nodemon/issues/2057">#2057</a>).</li>
+  <li>add <code>--delay</code> when an editor or build step saves several files at once. Editor auto-save can
+    restart constantly too (<a href="https://github.com/remy/nodemon/issues/2185">#2185</a>).</li>
+  <li>on nodemon older than 3.1.11, check your <code>start</code> script doesn't run nodemon. Bare
+    <code>nodemon</code> fell back to <code>npm start</code>, which started nodemon again (<a
+      href="https://github.com/remy/nodemon/issues/996">#996</a>, <a
+      href="https://github.com/remy/nodemon/issues/2258">#2258</a>).</li>
+  <li>on Windows, if it restarts with no changes at all, upgrade first. If that doesn't help, run
+    <code>fsutil behavior set disablelastaccess 1</code> from an administrator console (<a
+      href="https://github.com/remy/nodemon/issues/1354">#1354</a>).</li>
+  <li>on macOS, if every save restarts twice, try <code>-L</code> (<a
+      href="https://github.com/remy/nodemon/issues/854">#854</a>).</li>
+</ul>
+
+<h2 id="watch-errors">Watch errors: ENOSPC, EMFILE, ELOOP</h2>
+<p>All three usually mean nodemon is watching far more than you intended. Start nodemon in your project folder,
+  not <code>/</code> or your home folder, and check your Docker <code>WORKDIR</code> (<a
+    href="https://github.com/remy/nodemon/issues/1122">#1122</a>, <a
+    href="https://github.com/remy/nodemon/issues/288">#288</a>, <a
+    href="https://github.com/remy/nodemon/issues/1794">#1794</a>). Narrowing with <code>--watch src</code> beats a
+  long ignore list, because nodemon still has to walk every file under a watched folder to apply ignore rules (<a
+    href="https://github.com/remy/nodemon/issues/2057">#2057</a>).</p>
+<p><code>Internal watch failed: watch ENOSPC</code> on Linux means the system ran out of inotify watchers (<a
+    href="https://github.com/remy/nodemon/issues/214">#214</a>, <a
+    href="https://github.com/remy/nodemon/issues/907">#907</a>). Raise the limit:</p>
+<pre><code>echo fs.inotify.max_user_watches=582222 | sudo tee -a /etc/sysctl.conf &amp;&amp; sudo sysctl -p</code></pre>
+<p><code>EMFILE</code> means too many open files (<a href="https://github.com/remy/nodemon/issues/731">#731</a>):
+  watch less.</p>
+<p><code>ELOOP</code> or a circular symlink error means a symlink points back up the tree. Stop following
+  symlinks (<a href="https://github.com/remy/nodemon/issues/1786">#1786</a>):</p>
+<pre><code>{
+  "watchOptions": { "followSymlinks": false }
+}</code></pre>
+
+<h2 id="app-crashed">"app crashed - waiting for file changes before starting..."</h2>
+<p>This is your app's error, not nodemon's (<a href="https://github.com/remy/nodemon/issues/760">#760</a>).
+  Scroll up to the error printed above the message, fix it, and save: nodemon starts the app again on the next
+  change. Run the script with plain <code>node</code> to confirm. To restart without a change, type
+  <code>rs</code>.</p>
+<p>If nodemon exits instead, with <code>process failed, unhandled exit code (2)</code>, see <a
+    href="running.html#exit-code-2">exit code 2</a>.</p>
+
+<h2 id="env-file">No restart on .env change</h2>
+<p><code>.env</code> is a hidden file with no extension, so it matches neither the default watch nor
+  <code>--ext</code> (<a href="https://github.com/remy/nodemon/issues/1443">#1443</a>, <a
+    href="https://github.com/remy/nodemon/issues/1806">#1806</a>). Add the extension and watch it explicitly, plus
+  the current directory so your code is still watched:</p>
+<pre><code>nodemon -e js,json,env --watch .env --watch . app.js</code></pre>
+
+<h2 id="interactive">Keyboard input doesn't reach my app</h2>
+<p>nodemon reads stdin to listen for <code>rs</code>, which breaks readline, prompt libraries and raw-mode apps.
+  Use <code>-I</code> / <code>--no-stdin</code> so stdin goes straight to your app (<a
+    href="https://github.com/remy/nodemon/issues/1917">#1917</a>, <a
+    href="https://github.com/remy/nodemon/issues/1367">#1367</a>). If a raw-mode app leaves the terminal unusable
+  after a restart, also use <code>--signal SIGTERM</code>, which lets node restore the terminal:</p>
+<pre><code>nodemon -I --signal SIGTERM app.js</code></pre>
+
+<h2 id="command-not-found">nodemon: command not found</h2>
+<ul>
+  <li>Installed with <code>--save-dev</code>? A local install isn't on your <code>PATH</code>. Use <code>npx
+      nodemon</code> or an npm script (<a href="https://github.com/remy/nodemon/issues/602">#602</a>).</li>
+  <li>Installed globally? npm's global bin folder isn't on your <code>PATH</code>. <code>npm prefix -g</code>
+    shows where it is (<a href="https://github.com/remy/nodemon/issues/974">#974</a>, <a
+      href="https://github.com/remy/nodemon/issues/1596">#1596</a>).</li>
+  <li>Running from systemd, cron or another service? It has a minimal <code>PATH</code>; use absolute paths (<a
+      href="https://github.com/remy/nodemon/issues/1324">#1324</a>).</li>
+  <li>Upgraded Node to a new major version? Reinstall global packages: <code>npm install -g nodemon</code> (<a
+      href="https://github.com/remy/nodemon/issues/753">#753</a>).</li>
+</ul>
+
+<h2 id="elifecycle">npm ERR! ELIFECYCLE errno 130 on Ctrl-C</h2>
+<p>Harmless. Ctrl-C sends <code>SIGINT</code>, which exits with code 130, and npm reports any non-zero exit as a
+  script failure (<a href="https://github.com/remy/nodemon/issues/1390">#1390</a>).</p>
+
+<h2 id="windows">Windows</h2>
+<ul>
+  <li><strong>Graceful restarts.</strong> Windows has no <code>SIGUSR2</code>, so with the default signal nodemon
+    force-kills your app and its children with <code>taskkill</code>. On Windows 10 and later (nodemon 2.0.8+),
+    use <code>--signal SIGINT</code> and nodemon sends your app a real <code>SIGINT</code> instead, so a
+    <code>process.on('SIGINT')</code> handler can clean up (<a
+      href="https://github.com/remy/nodemon/issues/1720">#1720</a>).</li>
+  <li><strong>Stuck restarting or <code>spawn cmd ENOENT</code>:</strong> see <a
+      href="#stuck-restarting">system tools missing from PATH</a>.</li>
+  <li><strong>"running scripts is disabled on this system"</strong> in PowerShell: open PowerShell as
+    administrator and run <code>Set-ExecutionPolicy RemoteSigned</code> (<a
+      href="https://github.com/remy/nodemon/issues/1619">#1619</a>).</li>
+  <li><strong>Quoting.</strong> <code>cmd.exe</code> doesn't understand single quotes: write <code>-e "*"</code>,
+    not <code>-e '*'</code>, and <code>\"*\"</code> inside an npm script (<a
+      href="https://github.com/remy/nodemon/issues/915">#915</a>).</li>
+  <li><strong>Environment variables.</strong> <code>NODE_ENV=dev nodemon</code> is Unix syntax. Use the <a
+      href="configuration.html#environment"><code>env</code> config</a> or <a
+      href="https://www.npmjs.com/package/cross-env">cross-env</a> (<a
+      href="https://github.com/remy/nodemon/issues/1838">#1838</a>).</li>
+  <li><strong>Closing the terminal window</strong> doesn't give nodemon time to stop your app, so it can be left
+    running. Press Ctrl-C first (<a href="https://github.com/remy/nodemon/issues/2095">#2095</a>).</li>
+</ul>
+
+<h2 id="audit">npm audit warnings about nodemon's dependencies</h2>
+<p>Update nodemon and reinstall, so your lock file picks up patched dependencies. Many reports have turned out
+  to be false positives that nodemon's code can't trigger, and nodemon is a development dependency, so check the
+  advisory before opening an issue (<a href="https://github.com/remy/nodemon/issues/2068">#2068</a>, <a
+    href="https://github.com/remy/nodemon/issues/2203">#2203</a>).</p>
+
+<p>Still stuck? Check the <a href="faq.html">FAQ</a>, then search <a
+    href="https://github.com/remy/nodemon/issues?q=is%3Aissue">existing issues</a> before opening a new one, and
+  include the output of <code>nodemon --dump</code>.</p>

@@ -1,0 +1,44 @@
+<!-- title: Events -->
+<!-- description: Run commands when nodemon starts, restarts, crashes or exits. -->
+
+<p>Run shell commands when nodemon's state changes using <code>events</code> in
+  <code>nodemon.json</code>. For example, a macOS notification on every restart:</p>
+<pre><code>{
+  "events": {
+    "restart": "osascript -e 'display notification \"app restarted\" with title \"nodemon\"'"
+  }
+}</code></pre>
+<p>The file that triggered the event is available to the command as <code>$FILENAME</code> (it's empty after a
+  manual <code>rs</code>).</p>
+<p>Event commands run alongside nodemon; they don't pause the restart. <code>restart</code> means nodemon is
+  <em>about to</em> restart; <code>start</code> fires each time your app is launched, including after every restart
+  (<a href="https://github.com/remy/nodemon/issues/730">#730</a>, <a
+    href="https://github.com/remy/nodemon/issues/1675">#1675</a>). Neither knows when your server is ready to take
+  requests (<a href="https://github.com/remy/nodemon/issues/619">#619</a>).</p>
+
+<h2>Clear the console on start</h2>
+<pre><code>{
+  "events": {
+    "start": "cls || clear"
+  }
+}</code></pre>
+
+<h2>Available events</h2>
+<dl>
+  <dt><code>start</code></dt>
+  <dd>the child process has started</dd>
+  <dt><code>crash</code></dt>
+  <dd>the child process crashed (<code>exit</code> is not emitted)</dd>
+  <dt><code>exit</code></dt>
+  <dd>the child process exited cleanly</dd>
+  <dt><code>restart</code></dt>
+  <dd>the child restarted; receives the array of files that triggered it</dd>
+  <dt><code>config:update</code></dt>
+  <dd>nodemon's config changed</dd>
+  <dt><code>log</code></dt>
+  <dd>nodemon's own log output, as <code>{ type, message, colour }</code></dd>
+  <dt><code>stdout</code>, <code>stderr</code></dt>
+  <dd>the child's output streams</dd>
+  <dt><code>readable</code></dt>
+  <dd>the stdout and stderr streams are ready to read</dd>
+</dl>

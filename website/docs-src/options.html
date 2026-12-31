@@ -1,0 +1,49 @@
+<!-- title: Options reference -->
+<!-- description: Every nodemon command line option. -->
+
+<p>Each option also works as a key in <code>nodemon.json</code>. Unrecognised arguments are passed to
+  your script.</p>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Flag</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+      <tr class="group"><th colspan="2">Configuration</th></tr>
+      <tr><td><code>--config &lt;file&gt;</code></td><td>use an alternate config file</td></tr>
+      <tr><td><code>--exitcrash</code></td><td>exit when the script crashes, for use with other process managers</td></tr>
+      <tr><td><code>-i</code>, <code>--ignore</code></td><td>ignore specific files or directories</td></tr>
+      <tr><td><code>--no-colors</code></td><td>disable colour output</td></tr>
+      <tr><td><code>-s</code>, <code>--signal &lt;signal&gt;</code></td><td>signal sent to restart the app (default <code>SIGUSR2</code>)</td></tr>
+      <tr><td><code>-w</code>, <code>--watch &lt;path&gt;</code></td><td>watch a directory or file; repeat for each path</td></tr>
+      <tr><td><code>--no-update-notifier</code></td><td>opt out of the update version check</td></tr>
+      <tr class="group"><th colspan="2">Execution</th></tr>
+      <tr><td><code>-C</code>, <code>--on-change-only</code></td><td>run the script on change only, not at startup</td></tr>
+      <tr><td><code>--cwd &lt;dir&gt;</code></td><td>change into <code>dir</code> before running the script</td></tr>
+      <tr><td><code>-e</code>, <code>--ext</code></td><td>extensions to watch, e.g. <code>js,pug,hbs</code></td></tr>
+      <tr><td><code>-I</code>, <code>--no-stdin</code></td><td>pass stdin directly to the child process</td></tr>
+      <tr><td><code>--spawn</code></td><td>use spawn instead of fork (node scripts only)</td></tr>
+      <tr><td><code>-x</code>, <code>--exec &lt;app&gt;</code></td><td>run the script with <code>app</code>, e.g. <code>-x "python -v"</code></td></tr>
+      <tr><td><code>-- &lt;args&gt;</code></td><td>stop nodemon reading arguments; the rest go to your script</td></tr>
+      <tr class="group"><th colspan="2">Watching</th></tr>
+      <tr><td><code>-d</code>, <code>--delay &lt;n&gt;</code></td><td>debounce restarts by <code>n</code> seconds</td></tr>
+      <tr><td><code>-L</code>, <code>--legacy-watch</code></td><td>poll for changes (network drives, Docker, VMs)</td></tr>
+      <tr><td><code>-P</code>, <code>--polling-interval</code></td><td>with <code>-L</code>, the polling interval in ms (default 100)</td></tr>
+      <tr class="group"><th colspan="2">Information</th></tr>
+      <tr><td><code>--dump</code></td><td>print the full debug configuration</td></tr>
+      <tr><td><code>-h</code>, <code>--help [topic]</code></td><td>help; try <code>--help topics</code></td></tr>
+      <tr><td><code>-q</code>, <code>--quiet</code></td><td>only show start and stop messages</td></tr>
+      <tr><td><code>-v</code>, <code>--version</code></td><td>print the nodemon version</td></tr>
+      <tr><td><code>-V</code>, <code>--verbose</code></td><td>show detail on what causes restarts</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>Config-only settings include <code>restartable</code> (the restart command, default <code>"rs"</code>;
+  set <code>false</code> to leave stdin to your app, e.g. for a REPL), <code>env</code>,
+  <code>events</code>, <code>execMap</code>, <code>ignoreRoot</code> and <code>watchOptions</code> (passed
+  to <a href="https://github.com/paulmillr/chokidar">chokidar</a>).</p>
+
+<h2>What <code>--verbose</code> shows</h2>
+<p>Which configs were loaded, the ignore rules, watched paths and extensions, the child and nodemon PIDs,
+  and on each change: which files triggered the check, which rules matched, and which files caused the
+  restart.</p>

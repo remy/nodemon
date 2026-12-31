@@ -1,0 +1,62 @@
+<!-- title: Configuration -->
+<!-- description: Configure nodemon with nodemon.json, package.json and environment variables. -->
+
+<h2 id="config">Config files</h2>
+<p>nodemon reads settings from, in order of precedence (highest first):</p>
+<ol>
+  <li>command line arguments</li>
+  <li>local config: <code>./nodemon.json</code>, or a file given with <code>--config &lt;file&gt;</code></li>
+  <li>global config: <code>$HOME/nodemon.json</code></li>
+</ol>
+<p>Every CLI option can be written as a JSON key:</p>
+<pre><code>{
+  "verbose": true,
+  "ignore": ["*.test.js", "**/fixtures/**"],
+  "execMap": {
+    "rb": "ruby",
+    "pde": "processing --sketch={{pwd}} --run"
+  }
+}</code></pre>
+<p>Two variables are available in config values: <code>{{pwd}}</code> (the current directory) and
+  <code>{{filename}}</code> (the script you passed to nodemon).</p>
+
+<h3>package.json</h3>
+<p>You can keep the same settings under <code>nodemonConfig</code> in <code>package.json</code>:</p>
+<pre><code>{
+  "name": "my-app",
+  "nodemonConfig": {
+    "ignore": ["**/test/**", "**/docs/**"],
+    "delay": 2500
+  }
+}</code></pre>
+<p>If a local <code>nodemon.json</code> exists or <code>--config</code> is used,
+  <code>nodemonConfig</code> is ignored.</p>
+<p>A fuller example is in <a
+    href="https://github.com/remy/nodemon/blob/main/doc/sample-nodemon.md">sample-nodemon.md</a>, and
+  <code>nodemon --dump</code> prints the final, merged configuration.</p>
+
+<h2 id="environment">Environment variables</h2>
+<p>Set variables for your app with the <code>env</code> key in <code>nodemon.json</code>:</p>
+<pre><code>{
+  "env": {
+    "NODE_ENV": "development",
+    "PORT": 3000
+  }
+}</code></pre>
+<p>Or set them in the shell as usual: <code>NODE_ENV=development nodemon app.js</code>. That syntax doesn't
+  work in Windows <code>cmd.exe</code> or PowerShell; use the <code>env</code> config, or <a
+    href="https://www.npmjs.com/package/cross-env">cross-env</a> in npm scripts (<a
+    href="https://github.com/remy/nodemon/issues/1838">#1838</a>):</p>
+<pre><code>cross-env NODE_ENV=development nodemon app.js</code></pre>
+<p>Don't set the same variable in both the shell and <code>env</code>: which value your app sees depends on how
+  nodemon starts it.</p>
+
+<h3 id="env-files">.env files</h3>
+<p>On Node 20.6 and later, pass node's own flag; unknown flags go through to node (<a
+    href="https://github.com/remy/nodemon/issues/2153">#2153</a>):</p>
+<pre><code>nodemon --env-file=.env app.js</code></pre>
+<p>On older versions, preload <a href="https://www.npmjs.com/package/dotenv">dotenv</a> (<a
+    href="https://github.com/remy/nodemon/issues/1851">#1851</a>):</p>
+<pre><code>nodemon -r dotenv/config app.js</code></pre>
+<p>To restart when <code>.env</code> changes, see <a href="troubleshooting.html#env-file">no restart on .env
+    change</a>.</p>

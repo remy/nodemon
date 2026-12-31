@@ -1,0 +1,87 @@
+<!-- title: Running other programs -->
+<!-- description: Run Python, Ruby, TypeScript or any executable with nodemon. -->
+
+<h2 id="non-node">Running non-node scripts</h2>
+<p>Use <code>--exec</code> (or <code>-x</code>) to run any program. nodemon watches the extension of the
+  script you pass:</p>
+<pre><code>nodemon --exec "python -v" ./app.py</code></pre>
+<p>Out of the box, <code>.py</code> runs with <code>python</code>, <code>.rb</code> with
+  <code>ruby</code> and <code>.ts</code> with <a href="#typescript"><code>node</code> or
+  <code>ts-node</code></a>. Add your own with
+  <code>execMap</code>, ideally in your global <code>nodemon.json</code>:</p>
+<pre><code>{
+  "execMap": {
+    "pl": "perl"
+  }
+}</code></pre>
+<p>Now <code>nodemon script.pl</code> runs <code>perl script.pl</code>. If a default is missing for a
+  common language, a pull request to <a
+    href="https://github.com/remy/nodemon/blob/main/lib/config/defaults.js">defaults.js</a> is
+  welcome.</p>
+<p>Local tools work in <code>--exec</code> without <code>npx</code>: nodemon adds
+  <code>./node_modules/.bin</code> to the <code>PATH</code>.</p>
+
+<h2 id="node-flags">Node flags</h2>
+<p>Node flags such as <code>--inspect</code>, <code>-r</code> or <code>--env-file</code> go before the script, and
+  nodemon passes them to node:</p>
+<pre><code>nodemon --inspect -r dotenv/config app.js</code></pre>
+<p>nodemon can only place them correctly when it builds the node command itself. With <code>--exec</code>, or when
+  it falls back to your <code>start</code> script, put the flags inside the command instead (<a
+    href="https://github.com/remy/nodemon/issues/1612">#1612</a>, <a
+    href="https://github.com/remy/nodemon/issues/1226">#1226</a>):</p>
+<pre><code>nodemon --exec "node --inspect -r dotenv/config" ./bin/www</code></pre>
+<p>Node flags aren't config keys: <code>"inspect": true</code> in <code>nodemon.json</code> does nothing. Use
+  <code>execMap</code>, for example <code>"execMap": { "js": "node --trace-warnings" }</code>, or
+  <code>nodeArgs</code> with each part as its own item: <code>"nodeArgs": ["--require", "dotenv/config"]</code> (<a
+    href="https://github.com/remy/nodemon/issues/1009">#1009</a>, <a
+    href="https://github.com/remy/nodemon/issues/1539">#1539</a>).</p>
+<p>In Docker, bind the inspector to all interfaces so your host can attach: <code>--inspect=0.0.0.0:9229</code>
+  (<a href="https://github.com/remy/nodemon/issues/1062">#1062</a>).</p>
+
+<h2 id="exit-code-2">Exit code 2</h2>
+<p>If a command exits with code <code>2</code> within half a second of starting, nodemon assumes the command
+  itself is wrong and quits. mocha, tsc and some linters use code 2 for ordinary failures (<a
+    href="https://github.com/remy/nodemon/issues/627">#627</a>, <a
+    href="https://github.com/remy/nodemon/issues/496">#496</a>). Map it to another code:</p>
+<pre><code>nodemon -x 'mocha test/bad.test.js || exit 1'</code></pre>
+
+<h2 id="typescript">TypeScript</h2>
+<p>How nodemon runs a <code>.ts</code> file depends on your Node version:</p>
+<ul>
+  <li><strong>Node 22.18+ and 23.6+</strong> run TypeScript themselves, by stripping the types, so nodemon runs
+    <code>node src/index.ts</code>. Nothing else to install.</li>
+  <li><strong>Older versions</strong> use <code>ts-node</code>, so install it alongside nodemon:
+    <code>npm install --save-dev ts-node typescript</code></li>
+</ul>
+<pre><code>nodemon src/index.ts</code></pre>
+<p>To use a different runner, set <code>--exec</code>, or set <code>execMap</code> to choose one for every
+  <code>.ts</code> file:</p>
+<pre><code>nodemon --exec tsx src/index.ts</code></pre>
+<pre><code>{
+  "execMap": { "ts": "ts-node" }
+}</code></pre>
+
+<h3 id="native-typescript">Node's built-in TypeScript support</h3>
+<p>nodemon checks <code>process.features.typescript</code>, so it follows your Node flags. Node 22.6 to 22.17 only
+  strips types with a flag; set it in <code>NODE_OPTIONS</code> and nodemon picks it up:</p>
+<pre><code>NODE_OPTIONS=--experimental-strip-types nodemon src/index.ts</code></pre>
+<p>To go back to ts-node on a newer Node, map <code>ts</code> to <code>ts-node</code> as above, or turn Node's
+  support off with <code>NODE_OPTIONS=--no-experimental-strip-types</code>.</p>
+<p>Node's support has limits that ts-node and tsx don't:</p>
+<ul>
+  <li>Only syntax that can simply be erased works. Enums, namespaces with code in them and constructor parameter
+    properties need <code>--experimental-transform-types</code>.</li>
+  <li>Relative imports need the <code>.ts</code> extension: <code>import './util.ts'</code>.</li>
+  <li><code>tsconfig.json</code> is ignored, so <code>paths</code> aliases don't work.</li>
+  <li>There's no type checking. Run <code>tsc --noEmit</code> separately.</li>
+</ul>
+<p>With <code>"type": "module"</code> in <code>package.json</code>, ts-node fails with
+  <code>ERR_UNKNOWN_FILE_EXTENSION ".ts"</code>. That's ts-node, not nodemon: use <code>tsx</code> as above, or
+  ts-node's ESM loader (<a href="https://github.com/remy/nodemon/issues/2155">#2155</a>):</p>
+<pre><code>nodemon --exec "node --loader ts-node/esm" src/index.ts</code></pre>
+<p>To debug TypeScript, run node with ts-node registered rather than passing <code>--inspect</code> to ts-node (<a
+    href="https://github.com/remy/nodemon/issues/1832">#1832</a>):</p>
+<pre><code>nodemon --exec "node -r ts-node/register --inspect" src/index.ts</code></pre>
+<p>If <code>NODE_OPTIONS</code> contains <code>--loader</code> or <code>--import</code>, nodemon drops
+  its <code>ts-node</code> default and runs <code>.ts</code> files with <code>node</code>, letting your
+  loader handle them.</p>

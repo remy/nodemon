@@ -1,0 +1,48 @@
+<!-- title: Getting started -->
+<!-- description: Install nodemon and use it to restart your Node.js app when files change. -->
+
+<p class="lede">nodemon restarts your Node.js application when files change. It needs no changes to your code: replace <code>node</code> with <code>nodemon</code> when you run your script.</p>
+
+<h2 id="installation">Installation</h2>
+<p>Install globally with npm so <code>nodemon</code> is on your system path:</p>
+<pre><code>npm install -g nodemon # or: yarn global add nodemon</code></pre>
+<p>Or install it as a development dependency of your project:</p>
+<pre><code>npm install --save-dev nodemon # or: yarn add nodemon -D</code></pre>
+<p>A local install isn't on your path. Run it from an npm script (such as <code>npm start</code>) or
+  with <code>npx nodemon</code>.</p>
+<p>If a global install fails with a <code>gyp WARN EACCES</code> permission error under
+  <code>sudo</code>, add <code>--unsafe-perm</code>:</p>
+<pre><code>sudo npm install -g nodemon --unsafe-perm</code></pre>
+
+<h2 id="usage">Usage</h2>
+<p>nodemon wraps your application, so pass the arguments you would normally pass to your app:</p>
+<pre><code>nodemon ./server.js localhost 8080</code></pre>
+<p>Node flags such as <code>--inspect</code> work as usual:</p>
+<pre><code>nodemon --inspect ./server.js 80</code></pre>
+<p>nodemon's own output is prefixed with <code>[nodemon]</code>. Everything from your app, errors
+  included, is echoed as normal.</p>
+
+<h3>No script argument</h3>
+<p>If you omit the script, nodemon reads <code>package.json</code> and runs the <code>main</code>
+  property, falling back to <code>scripts.start</code>, then <code>index.js</code>. The first line nodemon prints
+  shows the command it chose. Before nodemon 3.1.11, running bare <code>nodemon</code> from a <code>start</code>
+  script made it start itself in a loop (<a href="https://github.com/remy/nodemon/issues/2258">#2258</a>).</p>
+
+<h3>Manual restart</h3>
+<p>While nodemon is running, type <code>rs</code> and press Enter to restart your app without stopping
+  nodemon.</p>
+
+<h3>Scripts that exit</h3>
+<p>nodemon also works with scripts that run and exit cleanly. It keeps watching and runs the script again
+  on the next change.</p>
+
+<h3>Passing arguments to your script</h3>
+<p>Use <code>--</code> to stop nodemon reading arguments. Everything after it goes to your script:</p>
+<pre><code>nodemon app.js -- -L -opt2 -opt3</code></pre>
+<p>Through npm, <code>npm run dev -- -L</code> strips the <code>--</code>, so nodemon takes <code>-L</code> as its
+  own flag. Put your script's arguments in the npm script itself (<a
+    href="https://github.com/remy/nodemon/issues/1810">#1810</a>).</p>
+<p>Run <code>nodemon -h</code> for help, or <code>nodemon --help options</code> for every flag.</p>
+
+<h2 id="contents">In these docs</h2>
+{{pages}}

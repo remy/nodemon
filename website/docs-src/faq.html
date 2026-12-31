@@ -1,0 +1,124 @@
+<!-- title: FAQ -->
+<!-- description: Answers to common nodemon questions, from its issue history. -->
+
+<p>For restarts that don't happen, happen too often or fail, see <a href="troubleshooting.html">troubleshooting</a>.</p>
+
+<h2 id="crash-restart">Can nodemon restart my app when it crashes?</h2>
+<p>Not by design: in development a crash usually needs a code change, and auto-restarting would loop. If you want
+  it anyway (not on Windows), touch the script when it fails (<a
+    href="https://github.com/remy/nodemon/issues/1221">#1221</a>):</p>
+<pre><code>nodemon -x 'node app.js || touch app.js'</code></pre>
+<p>To keep a process running whatever happens, use a process manager such as pm2 (<a
+    href="https://github.com/remy/nodemon/issues/2202">#2202</a>). To restart from your own code, <a
+    href="api.html">require nodemon</a> and call <code>nodemon.emit('restart')</code>.</p>
+
+<h2 id="node-watch">Does node --watch replace nodemon?</h2>
+<p>No. nodemon also runs non-node programs, TypeScript runners and <code>--inspect</code> sessions, and has
+  ignore rules, events and an API (<a href="https://github.com/remy/nodemon/issues/2072">#2072</a>).</p>
+
+<h2 id="ready">How do I run something once my app is ready?</h2>
+<p>nodemon can't tell: it doesn't know your app opens a port. The <code>start</code> event fires when the process
+  is launched, on every restart, not when your server is listening (<a
+    href="https://github.com/remy/nodemon/issues/619">#619</a>, <a
+    href="https://github.com/remy/nodemon/issues/832">#832</a>). Trigger the next step from your app, or watch its
+  output. See <a href="events.html">events</a>.</p>
+
+<h2 id="first-start">Can I tell a restart from the first start, inside my app?</h2>
+<p>Not from the child process. <a href="api.html">Require nodemon</a> and track <code>start</code> and
+  <code>restart</code> events yourself (<a href="https://github.com/remy/nodemon/issues/1533">#1533</a>).</p>
+
+<h2 id="wait-for-build">Can nodemon wait for a build before the first start?</h2>
+<p>There's no option for it. Delay nodemon itself, or create the file it needs (<a
+    href="https://github.com/remy/nodemon/issues/1264">#1264</a>, <a
+    href="https://github.com/remy/nodemon/issues/1297">#1297</a>):</p>
+<pre><code>sleep 10 &amp;&amp; nodemon dist/app.js
+mkdir -p dist &amp;&amp; touch dist/app.js &amp;&amp; nodemon --watch dist dist/app.js</code></pre>
+<p>To skip the run at startup and only run after the first change, use <code>-C</code> /
+  <code>--on-change-only</code>.</p>
+
+<h2 id="multiple">Can one nodemon run different commands for different folders?</h2>
+<p>No. Run one nodemon per command, each with its own <code>--watch</code> or <code>--config</code>. The
+  required module can't hold separate watchers either: it's one instance per process (<a
+    href="https://github.com/remy/nodemon/issues/1373">#1373</a>). To run several commands on each change, chain
+  them: <code>--exec "npm run build &amp;&amp; node dist/app.js"</code>.</p>
+
+<h2 id="ignore-except">Can I ignore everything except one file or folder?</h2>
+<p>There are no negated ignore patterns, and ignore always wins over watch. Flip it round and only
+  <code>--watch</code> what you need (<a href="https://github.com/remy/nodemon/issues/514">#514</a>, <a
+    href="https://github.com/remy/nodemon/issues/1008">#1008</a>).</p>
+
+<h2 id="npm-link">How do I watch an npm-linked package?</h2>
+<p>Symlinked folders aren't followed, and <code>node_modules</code> is ignored. Watch the package's real path (<a
+    href="https://github.com/remy/nodemon/issues/794">#794</a>, <a
+    href="https://github.com/remy/nodemon/issues/339">#339</a>):</p>
+<pre><code>nodemon --watch "$(realpath node_modules/my-package)" --watch src app.js</code></pre>
+
+<h2 id="deleted-files">Do new or deleted files trigger a restart?</h2>
+<p>Yes. Adding a file after startup, or deleting one, restarts the app if the file matches your watch, ignore
+  and extension rules.</p>
+
+<h2 id="js-config">Can I use a JavaScript or YAML config file?</h2>
+<p>No, config is JSON only: <code>nodemon.json</code> or <code>nodemonConfig</code> in <code>package.json</code>.
+  For logic, <a href="api.html">require nodemon</a> and pass it an options object (<a
+    href="https://github.com/remy/nodemon/issues/2183">#2183</a>).</p>
+
+<h2 id="background">How do I run nodemon in the background?</h2>
+<p>nodemon reads stdin for <code>rs</code>, which fails without a terminal. Turn that off (<a
+    href="https://github.com/remy/nodemon/issues/296">#296</a>):</p>
+<pre><code>nohup nodemon -I app.js &gt; nodemon.log 2&gt;&amp;1 &amp;</code></pre>
+<p>Run it from your project folder: started from your home folder (for example by cron), it watches everything
+  under it (<a href="https://github.com/remy/nodemon/issues/288">#288</a>). For anything long-running, a process
+  manager is a better fit (<a href="https://github.com/remy/nodemon/issues/2234">#2234</a>).</p>
+
+<h2 id="production">Should I use nodemon in production?</h2>
+<p>It isn't recommended: you usually don't want a production server restarting without your explicit instruction.
+  If you do combine it with a process manager, see <a href="signals.html#another-process-manager">using nodemon
+    with another process manager</a>.</p>
+
+<h2 id="repl">nodemon doesn't work with my REPL</h2>
+<p>Use <code>-I</code> / <code>--no-stdin</code>, or set <code>"restartable": false</code> in
+  <code>nodemon.json</code>. Either way stdin goes to your app instead of nodemon listening for <code>rs</code>.</p>
+
+<h2 id="spawn">Strange behaviour starting a node-based executable</h2>
+<p>nodemon forks node scripts by default, so they shut down with nodemon (<a
+    href="https://github.com/remy/nodemon/issues/1025">#1025</a>). Some tools, such as babel-node, don't work when
+  forked; use <code>--spawn</code> to start them as a normal child process (<a
+    href="https://github.com/remy/nodemon/issues/1245">#1245</a>).</p>
+
+<h2 id="two-scripts">nodemon tries to run two scripts</h2>
+<p>If you see something like <code>starting `node ./app.js fixtures/sigint.js`</code>, the script path you passed
+  wasn't found, so nodemon also ran <code>main</code> from <code>package.json</code>. Check the path to your
+  script.</p>
+
+<h2 id="nodejs-binary">Fedora / Ubuntu: nodemon can't find node</h2>
+<p>Some older distro packages name the binary <code>nodejs</code>. Use <code>--exec nodejs</code>, or link it:</p>
+<pre><code>sudo ln -s /usr/bin/nodejs /usr/local/bin/node</code></pre>
+<p>Installing node with <a href="https://github.com/nvm-sh/nvm">nvm</a> avoids this.</p>
+
+<h2 id="install-errors">Install fails with "Cannot find module" or a corrupt package</h2>
+<p>Usually a stale npm cache or modules left over from another Node version. Clean the cache (plain
+  <code>npm cache clean</code> isn't enough) and reinstall (<a
+    href="https://github.com/remy/nodemon/issues/1029">#1029</a>, <a
+    href="https://github.com/remy/nodemon/issues/1124">#1124</a>):</p>
+<pre><code>npm cache clean --force
+npm install -g nodemon</code></pre>
+<p><code>npm WARN optional SKIPPING OPTIONAL DEPENDENCY: fsevents</code> is harmless: that package is only used on
+  macOS (<a href="https://github.com/remy/nodemon/issues/819">#819</a>).</p>
+
+<h2 id="nodemonignore">My .nodemonignore is ignored</h2>
+<p>Support for <code>.nodemonignore</code> was dropped in nodemon 3. Move the rules to <code>"ignore"</code> in
+  <code>nodemon.json</code>.</p>
+
+<h2 id="principles">Design principles</h2>
+<ul>
+  <li>Fewer flags is better</li>
+  <li>Works across all platforms</li>
+  <li>Fewer features</li>
+  <li>Let individuals build on top of nodemon</li>
+  <li>Offer all CLI functionality as an API</li>
+  <li>Contributions must have and pass tests</li>
+</ul>
+<p>That's why many answers in these docs use events, config or the API rather than new flags.</p>
+
+<h2 id="pronunciation">How is nodemon pronounced?</h2>
+<p>node-mon, no-demon or node-e-mon? All answers are correct.</p>

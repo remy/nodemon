@@ -171,12 +171,679 @@ footer > * {
   overflow: hidden;
   background: white;
   border-radius: 2px;
-  padding: 20px 0;
+  padding: 4vw;
   margin-top: 40px;
   gap: 14px;
-  justify-content: space-around;
+  justify-content: start;
 
   @media screen and (min-width: 640px) {
     gap: 24px;
+  }
+}
+
+/* docs */
+
+.docs-link {
+  text-align: center;
+  font-size: 110%;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  z-index: 20;
+  background: #000;
+  padding: 8px 12px;
+}
+
+.skip-link:focus {
+  top: 8px;
+}
+
+.docs-header {
+  padding: 0;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.docs-header-inner {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  box-sizing: border-box;
+}
+
+.docs-brand {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 300;
+  white-space: nowrap;
+}
+
+.docs-brand a {
+  color: #4f4d3f;
+  text-decoration: none;
+  font-weight: 300;
+}
+
+.docs-brand strong {
+  font-weight: 500;
+}
+
+.docs-search {
+  position: relative;
+  flex: 1 1 auto;
+  max-width: 480px;
+  margin-left: auto;
+}
+
+.docs-search input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 300;
+  padding: 8px 12px;
+  border: 1px solid #4f4d3f;
+  border-radius: 4px;
+  background: #2b2922;
+  color: #eee;
+}
+
+.docs-search input::placeholder {
+  color: #aaa;
+}
+
+.docs-search input:focus {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+.docs-search [role='listbox'] {
+  position: absolute;
+  right: 0;
+  left: 0;
+  top: calc(100% + 6px);
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #1d1c17;
+  border: 1px solid #4f4d3f;
+  border-radius: 4px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  max-height: 70vh;
+  overflow-y: auto;
+  font-size: 16px;
+}
+
+.docs-search li a {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 3px;
+  text-decoration: none;
+  font-weight: 200;
+  color: #ddd;
+}
+
+.docs-search li a strong {
+  display: block;
+  font-weight: 400;
+  color: #fff;
+}
+
+.docs-search li a span {
+  display: block;
+  font-size: 14px;
+  color: #bbb;
+  margin-top: 2px;
+}
+
+.docs-search [aria-selected='true'] a,
+.docs-search li a:hover {
+  background: #3d3a30;
+}
+
+.docs-search mark {
+  background: none;
+  color: #76d04b;
+  font-weight: 500;
+}
+
+.docs-search .empty {
+  padding: 8px 10px;
+  color: #bbb;
+}
+
+.docs-layout {
+  display: flex;
+  align-items: flex-start;
+  max-width: 1160px;
+  margin: 0 auto;
+  gap: 20px;
+}
+
+.docs-nav {
+  position: sticky;
+  top: 62px;
+  flex: 0 0 250px;
+  max-height: calc(100vh - 62px);
+  overflow-y: auto;
+  padding: 24px 0 20px 20px;
+  box-sizing: border-box;
+  font-size: 16px;
+}
+
+.docs-nav-head {
+  display: flex;
+  margin: 0 0 10px 26px;
+}
+
+.docs-nav-tools {
+  display: flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.docs-nav-tools[hidden] {
+  display: none;
+}
+
+.docs-nav-tools button {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 300;
+  color: #ccc;
+  background: none;
+  border: 1px solid #4f4d3f;
+  border-radius: 3px;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.docs-nav-tools button:hover,
+.docs-nav-tools button:focus-visible {
+  color: #fff;
+  border-color: #76d04b;
+}
+
+.docs-nav ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.docs-nav ol ol {
+  padding: 2px 0 6px 12px;
+  border-left: 1px solid #4f4d3f;
+  margin-left: 30px;
+  font-size: 15px;
+}
+
+.docs-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* line up pages that have no toggle with those that do */
+.docs-nav-item > a:first-child,
+.docs-nav-toggle[hidden] + a {
+  margin-left: 26px;
+}
+
+.docs-nav-toggle {
+  flex: 0 0 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: #ccc;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.docs-nav-toggle[hidden] {
+  display: none;
+}
+
+.docs-nav-toggle::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+
+.docs-nav-toggle[aria-expanded='true']::before {
+  transform: rotate(45deg);
+}
+
+.docs-nav-toggle:hover,
+.docs-nav-toggle:focus-visible {
+  color: #76d04b;
+  background: #3d3a30;
+}
+
+.docs-nav li {
+  margin: 5px 0;
+}
+
+.docs-nav a {
+  font-weight: 200;
+  text-decoration: none;
+  color: #ccc;
+}
+
+.docs-nav a[aria-current='page'] {
+  color: #76d04b;
+  font-weight: 400;
+}
+
+.docs-nav a:hover,
+.docs-nav a:focus-visible {
+  color: #76d04b;
+  text-decoration: underline;
+}
+
+.docs-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.docs-main > * {
+  max-width: 800px;
+}
+
+.docs-main > h2,
+.docs-main > ul,
+.docs-main > ol {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.docs-main h1 {
+  font-size: 44px;
+  padding-top: 24px;
+  margin-bottom: 10px;
+}
+
+.docs-main h2 {
+  font-size: 30px;
+  border-bottom: 1px solid #4f4d3f;
+  padding-bottom: 6px;
+  margin-top: 48px;
+  scroll-margin-top: 72px;
+}
+
+.docs-main h3 {
+  font-weight: 400;
+  margin-top: 32px;
+  scroll-margin-top: 72px;
+}
+
+.docs-main h2:target,
+.docs-main h3:target {
+  color: #76d04b;
+}
+
+.docs-main .lede {
+  font-size: 110%;
+}
+
+.docs-main pre {
+  padding: 16px 24px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.docs-main code {
+  font-size: 18px;
+}
+
+.docs-main p code,
+.docs-main li code,
+.docs-main dd code,
+.docs-main td code,
+.docs-main dt code,
+.docs-main h2 code,
+.docs-main h3 code {
+  background: #3d3a30;
+  padding: 1px 5px;
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+
+.docs-main ul,
+.docs-main ol {
+  padding-left: 28px;
+}
+
+.docs-main dt {
+  font-weight: 400;
+  margin-top: 16px;
+}
+
+.docs-main dd {
+  margin-left: 20px;
+}
+
+.docs-main .docs-pages {
+  list-style: none;
+  padding: 0;
+}
+
+.docs-main .docs-pages li {
+  margin: 0 0 14px;
+}
+
+.docs-main .docs-pages a {
+  display: block;
+}
+
+.docs-main .table-wrap {
+  overflow-x: auto;
+}
+
+.docs-main table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 17px;
+}
+
+.docs-main th,
+.docs-main td {
+  text-align: left;
+  vertical-align: top;
+  padding: 6px 10px;
+  border-bottom: 1px solid #3d3a30;
+}
+
+.docs-main td:first-child {
+  white-space: nowrap;
+}
+
+.docs-main tr.group th {
+  color: #76d04b;
+  font-weight: 400;
+  padding-top: 20px;
+}
+
+.docs-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 60px;
+  padding-top: 20px;
+  border-top: 1px solid #4f4d3f;
+}
+
+.docs-pager a {
+  text-decoration: none;
+}
+
+.docs-pager a span {
+  display: block;
+  font-size: 15px;
+  font-weight: 200;
+  color: #bbb;
+}
+
+.docs-pager .next {
+  text-align: right;
+  margin-left: auto;
+}
+
+.docs-pager a:hover {
+  color: #76d04b;
+}
+
+@media screen and (max-width: 840px) {
+  .docs-header {
+    position: relative; /* not sticky, but keeps search results above the page */
+  }
+
+  .docs-header-inner {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 16px 12px;
+  }
+
+  .docs-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .docs-layout {
+    display: block;
+  }
+
+  .docs-nav {
+    position: static;
+    max-height: none;
+    padding: 16px;
+    border-bottom: 1px solid #4f4d3f;
+  }
+
+  .docs-main {
+    padding: 0 16px;
+  }
+
+  .docs-main > * {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .docs-main h1 {
+    font-size: 36px;
+  }
+
+  .docs-main h2,
+  .docs-main h3 {
+    scroll-margin-top: 10px;
+  }
+
+  .docs-main pre {
+    margin-left: -16px;
+    margin-right: -16px;
+    padding: 16px;
+  }
+
+  .docs-main thead {
+    display: none;
+  }
+
+  .docs-main tr,
+  .docs-main td,
+  .docs-main th {
+    display: block;
+  }
+
+  .docs-main td {
+    border: 0;
+    padding: 2px 0;
+  }
+
+  .docs-main tr {
+    border-bottom: 1px solid #3d3a30;
+    padding: 6px 0;
+  }
+
+  .docs-main tr.group th {
+    padding-left: 0;
+  }
+
+  .docs-main td:first-child code {
+    white-space: nowrap;
+  }
+}
+
+/* small phones, down to ~320px */
+@media screen and (max-width: 480px) {
+  body.docs {
+    font-size: 17px;
+  }
+
+  .docs-header-inner {
+    padding: 8px 12px 10px;
+  }
+
+  .docs-brand {
+    font-size: 22px;
+  }
+
+  .docs-search input {
+    font-size: 16px; /* 16px stops iOS zooming in on focus */
+  }
+
+  .docs-search [role='listbox'] {
+    left: -4px;
+    right: -4px;
+  }
+
+  .docs-nav {
+    padding: 12px 12px 14px;
+  }
+
+  /* bigger touch targets in the sidebar */
+  .docs-nav-head {
+    margin-left: 0;
+    gap: 8px;
+  }
+
+  .docs-nav-tools {
+    flex: 1;
+    gap: 8px;
+  }
+
+  .docs-nav-tools button {
+    flex: 1;
+    font-size: 14px;
+    padding: 6px 8px;
+    min-height: 34px;
+  }
+
+  .docs-nav li {
+    margin: 0;
+  }
+
+  .docs-nav a {
+    display: block;
+    padding: 5px 0;
+  }
+
+  .docs-nav-toggle {
+    flex-basis: 32px;
+    height: 32px;
+  }
+
+  .docs-nav-item > a:first-child,
+  .docs-nav-toggle[hidden] + a {
+    margin-left: 36px;
+  }
+
+  .docs-nav ol ol {
+    margin-left: 15px;
+    padding-left: 20px;
+    font-size: 15px;
+  }
+
+  .docs-main {
+    padding: 0 12px;
+  }
+
+  .docs-main h1 {
+    font-size: 30px;
+    line-height: 1.2;
+    padding-top: 12px;
+  }
+
+  .docs-main h2 {
+    font-size: 23px;
+    line-height: 1.25;
+    margin-top: 36px;
+  }
+
+  .docs-main h3 {
+    font-size: 19px;
+    line-height: 1.3;
+  }
+
+  .docs-main code {
+    font-size: 15px;
+  }
+
+  .docs-main pre {
+    margin-left: -12px;
+    margin-right: -12px;
+    padding: 12px;
+  }
+
+  .docs-main pre code {
+    font-size: 13.5px;
+  }
+
+  .docs-main ul,
+  .docs-main ol {
+    padding-left: 20px;
+  }
+
+  .docs-main dd {
+    margin-left: 0;
+  }
+
+  .docs-main table {
+    font-size: 15px;
+  }
+
+  .docs-pager {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .docs-pager a {
+    display: block;
+    padding: 10px 12px;
+    border: 1px solid #4f4d3f;
+    border-radius: 4px;
+  }
+
+  .docs-pager .next {
+    margin-left: 0;
+  }
+
+  .docs-pager > span:empty {
+    display: none;
+  }
+
+  body.docs footer {
+    padding: 10px 12px;
+  }
+
+  body.docs footer p {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  body.docs footer a {
+    padding: 6px 4px;
+    display: inline-block;
   }
 }

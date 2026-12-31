@@ -1,0 +1,50 @@
+<!-- title: Node API -->
+<!-- description: Require nodemon as a module or spawn it as a child process. -->
+
+<h2 id="module">Using nodemon as a module</h2>
+<p>nodemon can be required and controlled from your own code. It accepts the same options as
+  <code>nodemon.json</code>, or a CLI-style string:</p>
+<pre><code>const nodemon = require('nodemon');
+
+nodemon({ script: 'app.js', ext: 'js json' });
+
+nodemon
+  .on('start', () => console.log('App has started'))
+  .on('quit', () => {
+    console.log('App has quit');
+    process.exit();
+  })
+  .on('restart', (files) => console.log('App restarted due to:', files));
+
+// or: nodemon('-e "js json" app.js');</code></pre>
+<p>Trigger actions with <code>nodemon.emit('restart')</code> and <code>nodemon.emit('quit')</code>.
+  Only one instance can be required per process, as nodemon's config is static.</p>
+
+<h3>Piping output elsewhere</h3>
+<pre><code>nodemon({
+  script: 'app.js',
+  stdout: false // don't write the child's output to the console
+}).on('readable', function () {
+  this.stdout.pipe(fs.createWriteStream('output.txt'));
+  this.stderr.pipe(fs.createWriteStream('err.txt'));
+});</code></pre>
+<p>Build-tool integrations: <a href="https://github.com/JacksonGariety/gulp-nodemon">gulp-nodemon</a>
+  and <a href="https://github.com/ChrisWren/grunt-nodemon">grunt-nodemon</a>.</p>
+
+<h2 id="child-process">Using nodemon as a child process</h2>
+<p>Spawn nodemon with an IPC channel and it sends events as messages. Send <code>'restart'</code> or
+  <code>'quit'</code> back to control it:</p>
+<pre><code>const { spawn } = require('child_process');
+
+const app = spawn('nodemon', ['app.js', '--watch', 'src'], {
+  stdio: ['pipe', 'pipe', 'pipe', 'ipc'],
+});
+
+app.on('message', (event) => {
+  if (event.type === 'start') console.log('nodemon started');
+  if (event.type === 'crash') console.log('script crashed');
+});
+
+app.on('exit', () => console.log('nodemon quit'));
+
+app.send('restart');</code></pre>

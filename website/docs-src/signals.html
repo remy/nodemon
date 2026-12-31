@@ -1,0 +1,63 @@
+<!-- title: Signals & graceful shutdown -->
+<!-- description: Handle the restart signal to shut your app down cleanly. -->
+
+<p>To restart, nodemon sends <code>SIGUSR2</code> to your app. Capture it to clean up (close servers,
+  database connections) before exiting:</p>
+<pre><code>// use `on`, not `once`: nodemon can re-send the signal
+process.on('SIGUSR2', function () {
+  gracefulShutdown(function () {
+    process.kill(process.pid, 'SIGTERM');
+  });
+});</code></pre>
+<p>Call <code>process.kill</code> only once your cleanup has finished. If you listen for the signal and
+  never exit, nodemon will wait indefinitely (see <a href="troubleshooting.html#stuck-restarting">stuck at restarting</a>).
+</p>
+<p>Use <code>process.on</code>, not <code>once</code>. nodemon sends the signal to your app, waits for its child
+  processes, then sends it again; with <code>once</code> the second signal kills your app mid-cleanup (<a
+    href="https://github.com/remy/nodemon/issues/2056">#2056</a>).</p>
+
+<h2 id="wrappers">Async cleanup and wrappers</h2>
+<p>For async cleanup to finish, run nodemon directly (a global install, or <code>./node_modules/.bin/nodemon</code>).
+  <code>npx</code> and <code>npm run</code> catch the signal themselves and can exit before your handler is done (<a
+    href="https://github.com/remy/nodemon/issues/2117">#2117</a>). The same applies to your app: started through
+  <code>--exec 'a &amp;&amp; b'</code> or an npm script, it runs under a shell that may not pass the signal on.</p>
+<p>Stop nodemon with Ctrl-C or <code>SIGTERM</code>. <code>kill -9</code> can't be caught, so your app is left
+  running (<a href="https://github.com/remy/nodemon/issues/185">#185</a>), and so is closing the terminal window
+  (<a href="https://github.com/remy/nodemon/issues/2095">#2095</a>).</p>
+
+<h2 id="windows">Windows</h2>
+<p>Windows has no <code>SIGUSR2</code>. With the default signal, nodemon force-kills your app and its children with
+  <code>taskkill</code>, so no handler runs. On Windows 10 and later, set another signal and nodemon sends your app a
+  real <code>SIGINT</code> instead (<a href="https://github.com/remy/nodemon/issues/1720">#1720</a>):</p>
+<pre><code>nodemon --signal SIGINT app.js</code></pre>
+<pre><code>process.on('SIGINT', function () {
+  gracefulShutdown(() => process.exit(0));
+});</code></pre>
+
+<h2>Choosing a different signal</h2>
+<p>Some libraries and runtimes swallow or crash on <code>SIGUSR2</code> (Java processes, for example). Pick another (<a
+    href="https://github.com/remy/nodemon/issues/856">#856</a>, <a
+    href="https://github.com/remy/nodemon/issues/1175">#1175</a>):</p>
+<pre><code>nodemon --signal SIGHUP server.js</code></pre>
+<pre><code>process.on('SIGHUP', function () {
+  reloadSomeConfiguration();
+  process.kill(process.pid, 'SIGTERM');
+});</code></pre>
+<p>nodemon sends the signal to every process in the tree. With <code>cluster</code>, every worker and the
+  primary receive it. To shut workers down from the primary, have workers ignore the signal and the
+  primary forward <code>SIGTERM</code>:</p>
+<pre><code>if (cluster.isPrimary) {
+  process.on('SIGHUP', function () {
+    for (const worker of Object.values(cluster.workers)) {
+      worker.process.kill('SIGTERM');
+    }
+  });
+} else {
+  process.on('SIGHUP', function () {});
+}</code></pre>
+
+<h2 id="another-process-manager">Using nodemon with another process manager</h2>
+<p><code>--exitcrash</code> makes nodemon exit when your script crashes, so an outer tool can restart
+  it. For example, with <a href="https://github.com/foreverjs/forever">forever</a>:</p>
+<pre><code>forever start --uid foo --killSignal=SIGTERM -c 'nodemon --exitcrash' server.js</code></pre>
+<p>nodemon is a development tool; it isn't recommended for production.</p>

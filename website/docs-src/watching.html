@@ -1,0 +1,78 @@
+<!-- title: Watching files -->
+<!-- description: Control which directories, extensions and files nodemon watches or ignores, and delay restarts. -->
+
+<h2 id="watching">Watching directories</h2>
+<p>By default nodemon watches the current working directory. Use <code>--watch</code> (or
+  <code>-w</code>) once for each path:</p>
+<pre><code>nodemon --watch app --watch libs app/server.js</code></pre>
+<p>Now only changes in <code>./app</code> or <code>./libs</code> restart the app. Subdirectories are
+  included automatically.</p>
+<p>Globs work too, but must be quoted: <code>--watch './lib/*'</code>. See <a
+    href="https://github.com/micromatch/picomatch#advanced-globbing">picomatch</a> for the supported
+  syntax.</p>
+
+<h2 id="extensions">File extensions</h2>
+<p>By default nodemon watches <code>.js</code>, <code>.mjs</code>, <code>.cjs</code> and <code>.json</code>.
+  When you run another type of script (for example <code>app.py</code>) it watches that extension, plus
+  <code>.json</code>, instead. Set your own list with <code>-e</code> / <code>--ext</code>:</p>
+<pre><code>nodemon -e js,pug</code></pre>
+<p>Separate extensions with commas and no spaces. In <code>nodemon.json</code>, <code>ext</code> is a string, not an
+  array: <code>"ext": "js,json,pug"</code> (<a href="https://github.com/remy/nodemon/issues/1676">#1676</a>, <a
+    href="https://github.com/remy/nodemon/issues/2189">#2189</a>). Watching a folder doesn't widen the list: files
+  in it still need a matching extension (<a href="https://github.com/remy/nodemon/issues/241">#241</a>).</p>
+<p>To watch every file type, use <code>'*'</code> (on Windows <code>cmd.exe</code>, <code>"*"</code>):</p>
+<pre><code>nodemon --ext '*' --watch public --exec 'python -m http.server'</code></pre>
+<p>Extensions with more than one dot, such as <code>.test.ts</code>, aren't supported by <code>--ext</code>; use
+  <code>ts</code> with an ignore rule instead (<a href="https://github.com/remy/nodemon/issues/810">#810</a>).</p>
+
+<h2 id="ignoring">Ignoring files</h2>
+<p>Ignore directories, files or patterns with <code>--ignore</code> (or <code>-i</code>):</p>
+<pre><code>nodemon --ignore lib/ --ignore tests/
+nodemon --ignore lib/app.js
+nodemon --ignore 'lib/*.js'</code></pre>
+<p><strong>Ignore patterns are matched against the full absolute path.</strong> Use <code>**</code> for
+  wildcards: <code>--ignore '**/test/**'</code> works, <code>--ignore '*/test/*'</code> does not.</p>
+<p>To ignore a directory, write <code>logs/</code> or <code>**/logs/**</code>, not <code>logs/*</code>: the first
+  two stop the directory being watched at all, which also saves CPU (<a
+    href="https://github.com/remy/nodemon/issues/2057">#2057</a>, <a
+    href="https://github.com/remy/nodemon/issues/1614">#1614</a>). A bare name can match a folder <em>above</em>
+  your project: if your project lives in <code>~/dev/app</code>, <code>--ignore dev/</code> ignores everything, so
+  write <code>./dev/</code> (<a href="https://github.com/remy/nodemon/issues/1079">#1079</a>).</p>
+<p>nodemon still has to list every file under a watched folder to apply ignore rules, so a narrow
+  <code>--watch src</code> is cheaper than a long ignore list.</p>
+<p>nodemon always ignores <code>.git</code>, <code>node_modules</code>, <code>bower_components</code>,
+  <code>.nyc_output</code>, <code>coverage</code> and <code>.sass-cache</code>, and adds your patterns to
+  that list.</p>
+
+<h3>Ignore wins over watch</h3>
+<p>If a file matches an ignore rule, it is ignored, even if it also matches a watch rule. There are no negated
+  patterns, so to "ignore everything except X", watch only X (<a
+    href="https://github.com/remy/nodemon/issues/514">#514</a>).</p>
+
+<h3>Watching node_modules</h3>
+<p>The default ignores come from the <code>ignoreRoot</code> setting. To watch
+  <code>node_modules</code>, override it in <code>nodemon.json</code>:</p>
+<pre><code>{
+  "ignoreRoot": ["**/.git/**"]
+}</code></pre>
+<p>Symlinked folders, such as packages added with <code>npm link</code>, aren't followed. To watch one, pass its
+  real path to <code>--watch</code> (<a href="https://github.com/remy/nodemon/issues/794">#794</a>).</p>
+
+<h2 id="polling">Polling</h2>
+<p>When file system events don't arrive (Docker volumes, VMs, WSL, network drives), use <code>-L</code> /
+  <code>--legacy-watch</code> to poll for changes instead. Polling costs more CPU on large trees, so pair it with a
+  narrow <code>--watch</code>. <code>-P</code> / <code>--polling-interval</code> sets how often it checks, in
+  milliseconds. See <a href="troubleshooting.html#not-restarting">changes aren't detected</a>.</p>
+<p>Any other <a href="https://github.com/paulmillr/chokidar#api">chokidar option</a> can be passed with
+  <code>watchOptions</code> in <code>nodemon.json</code>, for example <code>{ "watchOptions": { "followSymlinks":
+  false } }</code>.</p>
+
+<h2 id="delay">Delaying restarts</h2>
+<p>If many files change in quick succession (a build step, an upload, a <code>git checkout</code>),
+  use <code>--delay</code> so nodemon waits until changes settle. The restart happens that long after the
+  <em>last</em> change:</p>
+<pre><code>nodemon --delay 10 server.js     # 10 seconds
+nodemon --delay 2.5 server.js    # 2.5 seconds
+nodemon --delay 2500ms server.js # 2500 milliseconds</code></pre>
+<p>In <code>nodemon.json</code>, <code>delay</code> is always in milliseconds:
+  <code>{ "delay": 2500 }</code>.</p>
